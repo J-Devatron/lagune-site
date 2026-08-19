@@ -1,0 +1,648 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Lagune — a swing &amp; collect arcade game</title>
+<style>
+  :root{
+    --bg-top:#8FE0D6; --bg-bot:#4FB3AE;
+    --deep:#177E76; --deep-dark:#0C4F4A;
+    --coral:#FF7B93; --coral-dark:#A63B55;
+    --shell:#FFA8C0; --shell-dark:#B8577D;
+    --pearl:#FFF9EE;
+    --lilac:#9B5FD0;
+    --ink:#0C3B37;
+    --paper:#F4FBF9;
+  }
+  *{margin:0;padding:0;box-sizing:border-box}
+  html{scroll-behavior:smooth}
+  body{font-family:ui-monospace,'Cascadia Mono','SF Mono',Menlo,Consolas,monospace;
+    color:var(--ink);background:var(--paper)}
+  h1,h2,h3{letter-spacing:.06em}
+  a{color:inherit}
+
+  /* ---------- hero ---------- */
+  #hero{position:relative;height:100svh;min-height:540px;overflow:hidden;
+    display:flex;align-items:center;justify-content:center}
+  #heroCanvas{position:absolute;inset:0;width:100%;height:100%;display:block}
+  .hero-inner{position:relative;text-align:center;padding:24px;z-index:2;margin-top:20svh}
+  .hero-inner h1{font-size:clamp(52px,12vw,120px);color:var(--pearl);
+    letter-spacing:.22em;text-shadow:0 3px 0 rgba(12,79,74,.35),0 0 34px rgba(255,249,238,.45);
+    font-weight:600}
+  .hero-inner p{margin-top:10px;font-size:clamp(14px,2.4vw,19px);color:#EAFBF6;
+    text-shadow:0 1px 0 rgba(12,79,74,.4);letter-spacing:.12em}
+  .hero-inner .starring{margin-top:16px;font-size:clamp(12px,1.8vw,15px);color:var(--pearl);
+    letter-spacing:.22em;text-transform:uppercase;opacity:.9}
+  .hero-inner .starring b{color:#FFD3DC}
+  .cta{margin-top:34px;display:flex;gap:14px;justify-content:center;flex-wrap:wrap}
+  .btn{display:inline-block;padding:14px 26px;border-radius:999px;text-decoration:none;
+    font-size:15px;letter-spacing:.1em;font-weight:600;
+    border:2.5px solid var(--deep-dark);transition:transform .12s ease}
+  .btn:hover{transform:translateY(-2px)}
+  .btn-primary{background:var(--coral);color:#fff;box-shadow:0 4px 0 var(--coral-dark)}
+  .btn-secondary{background:var(--pearl);color:var(--deep-dark);box-shadow:0 4px 0 rgba(12,79,74,.45)}
+  .scroll-hint{position:absolute;bottom:18px;left:50%;transform:translateX(-50%);
+    color:#EAFBF6;font-size:12px;letter-spacing:.25em;opacity:.8;z-index:2;
+    animation:bob 1.8s ease-in-out infinite}
+  @keyframes bob{0%,100%{transform:translate(-50%,0)}50%{transform:translate(-50%,6px)}}
+  @media (prefers-reduced-motion: reduce){.scroll-hint{animation:none}}
+
+  /* ---------- sections ---------- */
+  section{padding:72px 20px}
+  .wrap{max-width:960px;margin:0 auto}
+  .kicker{font-size:12px;letter-spacing:.3em;color:var(--shell-dark);text-transform:uppercase}
+  h2{font-size:clamp(26px,5vw,40px);color:var(--deep-dark);margin-top:8px}
+  .lede{margin-top:14px;font-size:16px;line-height:1.7;max-width:640px}
+
+  /* features */
+  .features{display:grid;grid-template-columns:repeat(auto-fit,minmax(240px,1fr));
+    gap:18px;margin-top:38px}
+  .card{background:#fff;border:2.5px solid var(--deep-dark);border-radius:18px;
+    padding:24px 20px;box-shadow:0 5px 0 rgba(12,79,74,.25)}
+  .card svg{display:block;margin-bottom:14px}
+  .card h3{font-size:17px;color:var(--deep-dark)}
+  .card p{margin-top:8px;font-size:14px;line-height:1.6}
+
+  /* demo */
+  #demo{background:linear-gradient(180deg,#E8F7F3,#D2EEE7)}
+  .demo-frame{margin-top:34px;aspect-ratio:16/9;border-radius:18px;
+    border:3px solid var(--deep-dark);background:linear-gradient(180deg,var(--bg-top),var(--bg-bot));
+    display:flex;flex-direction:column;align-items:center;justify-content:center;gap:14px;
+    box-shadow:0 8px 0 rgba(12,79,74,.25);color:#fff;text-align:center;padding:20px}
+  .demo-frame b{font-size:clamp(18px,3.4vw,26px);letter-spacing:.16em;color:var(--pearl);
+    text-shadow:0 2px 0 rgba(12,79,74,.35)}
+  .demo-frame span{font-size:13px;color:#EAFBF6;max-width:420px;line-height:1.6}
+
+  /* worlds */
+  .worlds{display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));
+    gap:18px;margin-top:38px}
+  .world{border-radius:18px;border:2.5px solid var(--deep-dark);overflow:hidden;
+    box-shadow:0 5px 0 rgba(12,79,74,.25);background:#fff}
+  .world .sky{height:120px}
+  .world .label{padding:14px 16px}
+  .world .label h3{font-size:15px;letter-spacing:.14em;color:var(--deep-dark)}
+  .world .label p{margin-top:6px;font-size:13px;line-height:1.5}
+  .w1 .sky{background:linear-gradient(180deg,#8FE0D6,#4FB3AE)}
+  .w2 .sky{background:linear-gradient(180deg,#FFD9BE,#F09E86)}
+  .w3 .sky{background:linear-gradient(180deg,#9A93D4,#5A55A0)}
+
+  /* footer */
+  footer{background:var(--deep-dark);color:#CDEDE6;padding:44px 20px;text-align:center}
+  footer .links{display:flex;gap:22px;justify-content:center;flex-wrap:wrap;margin-bottom:16px}
+  footer a{font-size:13px;letter-spacing:.12em;text-decoration:none;border-bottom:1px solid rgba(205,237,230,.4)}
+  footer small{font-size:12px;opacity:.7;letter-spacing:.08em}
+</style>
+</head>
+<body>
+
+<!-- ================= HERO ================= -->
+<div id="hero">
+  <canvas id="heroCanvas"></canvas>
+  <div class="hero-inner">
+    <p>Swing. Collect. Complete the figure.</p>
+    <p class="starring">Starring <b>Nori</b> the betta</p>
+    <div class="cta">
+      <a class="btn btn-primary" href="#demo">Demo — coming soon</a>
+      <a class="btn btn-secondary" href="#" title="placeholder">Wishlist on Steam</a>
+    </div>
+  </div>
+  <div class="scroll-hint">▾ dive in ▾</div>
+</div>
+
+<!-- ================= FEATURES ================= -->
+<section>
+  <div class="wrap">
+    <span class="kicker">One touch, endless flow</span>
+    <h2>A tiny mechanic with hidden depth</h2>
+    <p class="lede">Hold to grab the nearest peg and swing around it. Release to fly.
+    That is the whole control scheme — and everything grows out of it.</p>
+    <div class="features">
+      <div class="card">
+        <svg width="44" height="44" viewBox="0 0 44 44"><circle cx="22" cy="22" r="6" fill="#177E76"/><circle cx="22" cy="22" r="15" fill="none" stroke="#FF7B93" stroke-width="3" stroke-dasharray="6 7" stroke-linecap="round"/></svg>
+        <h3>One-touch swinging</h3>
+        <p>Grab, orbit, release along the tangent. Momentum is the game — easy to learn, endlessly tunable to master.</p>
+      </div>
+      <div class="card">
+        <svg width="44" height="44" viewBox="0 0 44 44"><path d="M8 22 L22 8 L36 22 L22 36 Z" fill="#FFF9EE" stroke="#B8577D" stroke-width="2.5"/><circle cx="22" cy="22" r="4" fill="#FFA8C0"/></svg>
+        <h3>Hidden pearl figures</h3>
+        <p>Pearls trace a secret figure. Reveal it swing by swing — finish it, and it sings its own melody.</p>
+      </div>
+      <div class="card">
+        <svg width="44" height="44" viewBox="0 0 44 44"><rect x="4" y="6" width="36" height="10" rx="5" fill="#8FE0D6"/><rect x="4" y="18" width="36" height="10" rx="5" fill="#FFD9BE"/><rect x="4" y="30" width="36" height="8" rx="4" fill="#9A93D4"/></svg>
+        <h3>Worlds that change the light</h3>
+        <p>From the turquoise Lagune to a peach Coral Reef to the violet Twilight Deep — same rules, new mood.</p>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- ================= DEMO ================= -->
+<section id="demo">
+  <div class="wrap">
+    <span class="kicker">Coming soon</span>
+    <h2>The demo</h2>
+    <p class="lede">A free browser demo is on its way — three figures, one world,
+    no install. The full game adds more worlds, more figures, and more sea creatures.</p>
+    <div class="demo-frame">
+      <b>DEMO COMING SOON</b>
+      <span>Nori is still polishing her fins. The playable demo will appear
+      right here — no download needed.</span>
+    </div>
+  </div>
+</section>
+
+<!-- ================= WORLDS ================= -->
+<section>
+  <div class="wrap">
+    <span class="kicker">Three moods, one Lagune</span>
+    <h2>The worlds</h2>
+    <div class="worlds">
+      <div class="world w1"><div class="sky"></div><div class="label">
+        <h3>LAGUNE</h3><p>Sunlit turquoise water, green weeds, a major-pentatonic sparkle.</p>
+      </div></div>
+      <div class="world w2"><div class="sky"></div><div class="label">
+        <h3>CORAL REEF</h3><p>Warm shallow water in evening light, coral reds, brighter chimes.</p>
+      </div></div>
+      <div class="world w3"><div class="sky"></div><div class="label">
+        <h3>TWILIGHT DEEP</h3><p>Violet twilight where pearls glow brightest — minor-key mystery.</p>
+      </div></div>
+    </div>
+  </div>
+</section>
+
+<!-- ================= FOOTER ================= -->
+<footer>
+  <div class="links">
+    <a href="#" title="placeholder">Steam</a>
+    <a href="#" title="placeholder">itch.io</a>
+    <a href="#" title="placeholder">Press kit</a>
+    <a href="#" title="placeholder">Contact</a>
+  </div>
+  <small>© 2026 J-Devatron — Lagune. All art and audio generated by code.</small>
+</footer>
+
+<script>
+/* ---------- animated hero: lagoon decor + auto-swinging fish ---------- */
+(() => {
+"use strict";
+const cv = document.getElementById('heroCanvas');
+const ctx = cv.getContext('2d');
+let W = 0, H = 0, dpr = 1;
+const reduced = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+
+function resize(){
+  dpr = Math.min(window.devicePixelRatio || 1, 2);
+  W = cv.clientWidth; H = cv.clientHeight;
+  cv.width = W * dpr; cv.height = H * dpr;
+  ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+  layout();
+}
+window.addEventListener('resize', resize);
+
+/* decor */
+let weeds = [], bubbles = [], schools = [], shafts = [], pegs = [];
+function layout(){
+  weeds = []; bubbles = []; schools = []; shafts = []; pegs = [];
+  const nW = Math.max(8, Math.floor(W / 90));
+  for (let i = 0; i < nW; i++)
+    weeds.push({ x: (i + .5) * W / nW + (Math.random()-.5)*24,
+      h: H*0.1 + Math.random()*H*0.16, seg: 6,
+      phase: Math.random()*7, sway: 8 + Math.random()*9, w: 3 + Math.random()*3,
+      leaves: [0.45 + Math.random()*0.1, 0.72 + Math.random()*0.1] });
+  for (let i = 0; i < 18; i++)
+    bubbles.push({ x: Math.random()*W, y: Math.random()*H,
+      r: 1 + Math.random()*2.6, v: 8 + Math.random()*16, wob: Math.random()*7 });
+  for (let s = 0; s < 3; s++){
+    const fishes = [];
+    const n = 6 + (Math.random()*5|0);
+    for (let i = 0; i < n; i++)
+      fishes.push({ dx:(Math.random()-.5)*W*0.22, dy:(Math.random()-.5)*60, s:3.5+Math.random()*3 });
+    schools.push({ x: Math.random()*W, y: H*(0.18 + s*0.2), dir: s%2? -1:1,
+      speed: 7 + Math.random()*8, fishes, bob: Math.random()*7 });
+  }
+  shafts = [{x:W*.18,w:W*.09,sway:.9},{x:W*.52,w:W*.13,sway:1.6},{x:W*.83,w:W*.07,sway:.5}];
+  /* pegs zoals het game-titelscherm: in de randen, buiten de logozone */
+  pegs.push({ x: W*0.11, y: H*0.15, glow: 0 });
+  pegs.push({ x: W*0.89, y: H*0.15, glow: 0 });
+  pegs.push({ x: W*0.05, y: H*0.52, glow: 0 });
+  pegs.push({ x: W*0.95, y: H*0.52, glow: 0 });
+  pegs.push({ x: W*0.20, y: H*0.85, glow: 0 });
+  pegs.push({ x: W*0.80, y: H*0.85, glow: 0 });
+}
+
+/* auto-swinging fish (attract mode) */
+const fish = { x: 100, y: 100, ang: -Math.PI/4, speed: 150 };
+let attach = null, decide = 0;
+function autoPilot(dt){
+  decide -= dt;
+  if (attach){
+    attach.a += attach.spin * (fish.speed/attach.r) * dt;
+    fish.x = attach.peg.x + Math.cos(attach.a)*attach.r;
+    fish.y = attach.peg.y + Math.sin(attach.a)*attach.r;
+    fish.ang = attach.a + attach.spin*Math.PI/2;
+    if (decide <= 0){ attach = null; decide = .5 + Math.random()*1.1; }
+  } else {
+    fish.x += Math.cos(fish.ang)*fish.speed*dt;
+    fish.y += Math.sin(fish.ang)*fish.speed*dt;
+    if (fish.x < 20){ fish.x=20; fish.ang = Math.PI - fish.ang; }
+    if (fish.x > W-20){ fish.x=W-20; fish.ang = Math.PI - fish.ang; }
+    if (fish.y < H*0.14){ fish.y=H*0.14; fish.ang = -fish.ang; }
+    if (fish.y > H-20){ fish.y=H-20; fish.ang = -fish.ang; }
+    if (decide <= 0){
+      let best=null, bd=140;
+      for (const p of pegs){
+        const d = Math.hypot(p.x-fish.x, p.y-fish.y);
+        if (d>30 && d<bd){ bd=d; best=p; }
+      }
+      if (best){
+        const rx=fish.x-best.x, ry=fish.y-best.y;
+        const cross = rx*Math.sin(fish.ang) - ry*Math.cos(fish.ang);
+        attach = { peg:best, r:Math.max(30,bd), a:Math.atan2(ry,rx), spin: cross>=0?1:-1 };
+        best.glow = 1;
+        decide = .8 + Math.random()*1.4;
+      } else decide = .3;
+    }
+  }
+}
+
+/* ---------- Nori: vin-slierten + lijfje (v19-referentie) ---------- */
+const NS = 1.3; /* hero-schaal */
+const finHist = { tail: [], dorsal: [], ventral: [] };
+function histAt(arr, back){
+  const i = arr.length - 1 - back;
+  return arr[Math.max(0, Math.min(arr.length - 1, i))] || { x: fish.x, y: fish.y };
+}
+function ribbonHist(arr, lag, count, step, w0, color, alpha, offAmp, ripple){
+  ctx.strokeStyle = color; ctx.lineCap = 'round';
+  let prev = null;
+  for (let i = 0; i < count; i++){
+    const p = histAt(arr, lag + i*step);
+    let x = p.x, y = p.y;
+    if (offAmp || ripple){
+      const q = histAt(arr, lag + i*step + 2);
+      const a = Math.atan2(p.y - q.y, p.x - q.x) + Math.PI/2;
+      let k = 0;
+      if (offAmp) k += Math.sin(i / count * Math.PI) * offAmp;
+      if (ripple) k += Math.sin(T * 4.5 - i * 0.55) * ripple * (i / count);
+      x += Math.cos(a) * k; y += Math.sin(a) * k;
+    }
+    if (prev){
+      ctx.globalAlpha = alpha * (1 - i / count);
+      ctx.lineWidth = Math.max(.6, w0 * (1 - i / count));
+      ctx.beginPath(); ctx.moveTo(prev.x, prev.y); ctx.lineTo(x, y); ctx.stroke();
+    }
+    prev = { x, y };
+  }
+  ctx.globalAlpha = 1;
+}
+function drawNori(){
+  ribbonHist(finHist.tail, 1, 18, 2, 13, 'rgba(255,138,160,.4)', .5, 16, 2.2);
+  ribbonHist(finHist.tail, 1, 18, 2, 13, 'rgba(255,138,160,.4)', .5, -16, 2.2);
+  ribbonHist(finHist.tail, 0, 16, 2, 8, 'rgba(255,123,147,.6)', .6, 0, 1.2);
+  ribbonHist(finHist.dorsal, 1, 12, 2, 5, 'rgba(255,138,160,.55)', .5, 5, 1.8);
+  ribbonHist(finHist.ventral, 1, 12, 2, 5, 'rgba(255,138,160,.55)', .5, -5, 1.8);
+  ctx.save();
+  ctx.translate(fish.x, fish.y); ctx.rotate(fish.ang); ctx.scale(NS, NS);
+  const w1 = Math.sin(T * 4.2) * 1.6, w2 = Math.sin(T * 4.2 + 1.1) * 1.3;
+  ctx.beginPath();
+  ctx.moveTo(-5.5, -2);
+  ctx.quadraticCurveTo(-12, -10 - w1, -15.5, -6 - w2);
+  ctx.quadraticCurveTo(-17.5 + w2, 0, -15.5, 6 + w2);
+  ctx.quadraticCurveTo(-12, 10 + w1, -5.5, 2);
+  ctx.closePath();
+  ctx.fillStyle = 'rgba(255,138,160,.45)'; ctx.fill();
+  ctx.strokeStyle = 'rgba(166,59,85,.5)'; ctx.lineWidth = 1; ctx.stroke();
+  ctx.beginPath();
+  ctx.moveTo(-5, -1.4);
+  ctx.quadraticCurveTo(-10.5, -6.5 - w2, -12.5, -3.5);
+  ctx.quadraticCurveTo(-13.8, 0, -12.5, 3.5 + w2 * .6);
+  ctx.quadraticCurveTo(-10.5, 6.5 + w2, -5, 1.4);
+  ctx.closePath();
+  ctx.fillStyle = 'rgba(255,123,147,.75)'; ctx.fill();
+  ctx.beginPath();
+  ctx.moveTo(3, -4.6);
+  ctx.quadraticCurveTo(0, -11 - w1, -4.5, -10);
+  ctx.quadraticCurveTo(-8.5, -8.5 + w2, -5.5, -3.6);
+  ctx.closePath();
+  ctx.fillStyle = 'rgba(255,138,160,.65)'; ctx.fill();
+  ctx.strokeStyle = 'rgba(166,59,85,.5)'; ctx.lineWidth = 1; ctx.stroke();
+  ctx.beginPath();
+  ctx.moveTo(2.5, 4.2);
+  ctx.quadraticCurveTo(0.5, 10.5 + w2, -3.5, 9.5);
+  ctx.quadraticCurveTo(-7, 8 - w1 * .5, -5, 3.4);
+  ctx.closePath();
+  ctx.fillStyle = 'rgba(255,138,160,.65)'; ctx.fill();
+  ctx.strokeStyle = 'rgba(166,59,85,.5)'; ctx.lineWidth = 1; ctx.stroke();
+  ctx.beginPath();
+  ctx.moveTo(7.8, -1.2);
+  ctx.quadraticCurveTo(7.2, -5.4, 2.5, -5.8);
+  ctx.quadraticCurveTo(-3.5, -5.6, -5.8, -2.2);
+  ctx.quadraticCurveTo(-6.6, 0.4, -5.4, 2.6);
+  ctx.quadraticCurveTo(-3, 5.6, 2.5, 5.6);
+  ctx.quadraticCurveTo(7, 5.2, 7.9, 1.4);
+  ctx.quadraticCurveTo(8.2, 0, 7.8, -1.2);
+  ctx.closePath();
+  ctx.fillStyle = '#FF7B93'; ctx.fill();
+  ctx.strokeStyle = '#A63B55'; ctx.lineWidth = 1.5; ctx.stroke();
+  ctx.beginPath(); ctx.ellipse(1.5, 2.4, 4.6, 2.4, 0, 0, 7);
+  ctx.fillStyle = '#FFD3DC'; ctx.fill();
+  const pf = Math.sin(T * 11) * 0.6;
+  ctx.beginPath();
+  ctx.ellipse(2.2, 2.6, 2.4, 1.2, 0.7 + pf, 0, 7);
+  ctx.fillStyle = 'rgba(255,211,220,.95)'; ctx.fill();
+  ctx.strokeStyle = '#A63B55'; ctx.lineWidth = .9; ctx.stroke();
+  ctx.beginPath(); ctx.ellipse(4.6, 1.1, 1.5, 0.9, 0, 0, 7);
+  ctx.fillStyle = 'rgba(200,60,95,.35)'; ctx.fill();
+  ctx.beginPath(); ctx.arc(7.0, 0.6, 1.4, 0.25, Math.PI * 0.75);
+  ctx.strokeStyle = '#A63B55'; ctx.lineWidth = 1.2; ctx.stroke();
+  ctx.beginPath(); ctx.arc(4.9, -1.8, 2.5, 0, 7);
+  ctx.fillStyle = '#FFFFFF'; ctx.fill();
+  ctx.strokeStyle = '#A63B55'; ctx.lineWidth = .9; ctx.stroke();
+  if (Math.sin(T * 0.9 + 1.3) > 0.986){
+    ctx.beginPath(); ctx.moveTo(2.6, -1.8); ctx.lineTo(7.2, -1.8);
+    ctx.strokeStyle = '#A63B55'; ctx.lineWidth = 1.3; ctx.stroke();
+  } else {
+    ctx.beginPath(); ctx.arc(5.4, -1.7, 1.15, 0, 7);
+    ctx.fillStyle = '#2A2430'; ctx.fill();
+    ctx.beginPath(); ctx.arc(5.0, -2.2, 0.4, 0, 7);
+    ctx.fillStyle = '#FFFFFF'; ctx.fill();
+  }
+  ctx.restore();
+}
+
+/* ---------- wordmark: het game-titelscherm-logo, responsief geschaald ---------- */
+const WORD = 'LAGUNE';
+const WFONTSTACK = '"Arial Rounded MT Bold","Varela Round","Nunito",ui-rounded,system-ui,sans-serif';
+let letters = [], wmF = 100, wmBaseY = 0, wmS = 1, wmW = 0, wmH = 0;
+let GLYPH = null;
+function wfont(){ return '800 ' + wmF + 'px ' + WFONTSTACK; }
+function layoutWord(){
+  wmF = Math.max(46, Math.min(W * 0.135, 150));
+  wmS = wmF / 100;
+  wmBaseY = H * 0.36;
+  ctx.font = wfont();
+  const widths = [...WORD].map(ch => ctx.measureText(ch).width);
+  const spacing = wmF * 0.14;
+  const total = widths.reduce((a,b)=>a+b,0) + spacing * (WORD.length-1);
+  let x = (W - total) / 2;
+  letters = [...WORD].map((ch, i) => {
+    const L = { ch, x, w: widths[i], cx: x + widths[i]/2, phase: i * 0.85 };
+    x += widths[i] + spacing;
+    return L;
+  });
+}
+function analyzeGlyphs(){
+  const SW = 360, SH = 300, SB = 220, SX = 20;
+  const off = document.createElement('canvas');
+  off.width = SW; off.height = SH;
+  const o = off.getContext('2d');
+  function scan(ch){
+    o.clearRect(0, 0, SW, SH);
+    o.font = wfont(); o.textAlign = 'left'; o.textBaseline = 'alphabetic';
+    o.fillStyle = '#000';
+    o.fillText(ch, SX, SB);
+    const img = o.getImageData(0, 0, SW, SH).data;
+    const filled = (x, y) => img[(y * SW + x) * 4 + 3] > 40;
+    let capTop = SH, left = SW, right = 0;
+    for (let y = 0; y < SH; y++)
+      for (let x = 0; x < SW; x++)
+        if (filled(x, y)){
+          if (y < capTop) capTop = y;
+          if (x < left) left = x;
+          if (x > right) right = x;
+        }
+    return { capTop, left, right, filled };
+  }
+  const Lg = scan('L');
+  let stemL = -1, stemR = -1;
+  for (let x = Lg.left; x <= Lg.right; x++){
+    let top = SH;
+    for (let y = Lg.capTop; y < SH; y++) if (Lg.filled(x, y)){ top = y; break; }
+    if (top <= Lg.capTop + 3){ if (stemL < 0) stemL = x; stemR = x; }
+    else if (stemL >= 0) break;
+  }
+  const Ug = scan('U');
+  const ucx = Math.round((Ug.left + Ug.right) / 2);
+  let floorY = SB;
+  for (let y = Ug.capTop; y < SH; y++) if (Ug.filled(ucx, y)){ floorY = y; break; }
+  let innerL = ucx, innerR = ucx;
+  const rowY = Math.max(Ug.capTop, floorY - Math.round(8 * wmS));
+  while (innerL > Ug.left && !Ug.filled(innerL - 1, rowY)) innerL--;
+  while (innerR < Ug.right && !Ug.filled(innerR + 1, rowY)) innerR++;
+  const bowlW = Math.max(10, innerR - innerL);
+  const Ll = letters[0], Ul = letters[3];
+  GLYPH = {
+    kelpX: Ll.x + ((stemL + stemR) / 2 - SX),
+    kelpY: wmBaseY - (SB - Lg.capTop),
+    capH: SB - Lg.capTop,
+    pearlX: Ul.x + (ucx - SX),
+    pearlFloorY: wmBaseY - (SB - floorY),
+    pearlR: Math.max(6.5 * wmS, Math.min(11 * wmS, bowlW * 0.30))
+  };
+}
+function letterBob(L){ return reduced ? 0 : Math.sin(T * 1.1 + L.phase) * 2 * wmS; }
+function drawWord(){
+  ctx.font = wfont();
+  ctx.textAlign = 'left'; ctx.textBaseline = 'alphabetic';
+  for (const L of letters){
+    const bob = letterBob(L);
+    ctx.fillStyle = 'rgba(12,79,74,.22)';
+    ctx.fillText(L.ch, L.x, wmBaseY + 4 * wmS + bob);
+    ctx.save();
+    ctx.shadowColor = 'rgba(255,240,214,.35)'; ctx.shadowBlur = 10 * wmS;
+    ctx.fillStyle = '#EBD3AF';
+    ctx.fillText(L.ch, L.x, wmBaseY + bob);
+    ctx.restore();
+  }
+}
+function drawPearlInU(){
+  if (!GLYPH) return;
+  const U = letters[3];
+  const bob = letterBob(U);
+  const R = GLYPH.pearlR;
+  const px = GLYPH.pearlX;
+  const floorY = GLYPH.pearlFloorY + bob;
+  const py = floorY - R + 2.5 * wmS;
+  ctx.beginPath();
+  ctx.ellipse(px, floorY - 0.5, R * 0.78, 2.6 * wmS, 0, 0, 7);
+  ctx.fillStyle = 'rgba(12,79,74,.20)'; ctx.fill();
+  ctx.save();
+  ctx.shadowColor = 'rgba(255,250,235,.95)'; ctx.shadowBlur = 18 * wmS;
+  ctx.beginPath(); ctx.arc(px, py, R, 0, 7);
+  ctx.fillStyle = '#FFF9EE'; ctx.fill();
+  ctx.shadowBlur = 0;
+  ctx.save();
+  ctx.beginPath(); ctx.arc(px, py, R, 0, 7); ctx.clip();
+  ctx.beginPath(); ctx.arc(px + R * 0.28, py + R * 0.38, R * 0.75, 0, 7);
+  ctx.fillStyle = 'rgba(227,203,176,.5)'; ctx.fill();
+  ctx.restore();
+  ctx.strokeStyle = '#E3CBB0'; ctx.lineWidth = 1.6 * wmS; ctx.stroke();
+  ctx.beginPath(); ctx.arc(px - R * 0.32, py - R * 0.34, 2.4 * wmS, 0, 7);
+  ctx.fillStyle = '#FFFFFF'; ctx.fill();
+  ctx.beginPath(); ctx.arc(px + R * 0.12, py - R * 0.58, 1.1 * wmS, 0, 7);
+  ctx.fillStyle = 'rgba(255,255,255,.85)'; ctx.fill();
+  ctx.restore();
+}
+function kelpTransform(dx, dy){
+  ctx.translate(GLYPH.kelpX + dx * wmS, GLYPH.kelpY + dy * wmS + letterBob(letters[0]));
+  ctx.rotate(reduced ? 0 : Math.sin(T * 0.8) * 0.07);
+}
+function kelpRibbon(len, w, lean){
+  ctx.beginPath();
+  ctx.moveTo(-w*0.5, 0);
+  ctx.quadraticCurveTo(-w*1.1 + lean, len*0.25, -w*0.45 + lean, len*0.45);
+  ctx.quadraticCurveTo(-w*1.2 + lean*2, len*0.7, -w*0.35 + lean*2, len*0.88);
+  ctx.quadraticCurveTo(-w*0.1 + lean*2, len, lean*2, len);
+  ctx.quadraticCurveTo(w*0.6 + lean*2, len*0.82, w*0.3 + lean, len*0.62);
+  ctx.quadraticCurveTo(w*1.1 + lean, len*0.38, w*0.4, len*0.18);
+  ctx.quadraticCurveTo(w*0.6, len*0.06, w*0.5, 0);
+  ctx.closePath();
+  ctx.fill();
+}
+function drawKelpBack(){
+  if (!GLYPH) return;
+  ctx.save(); kelpTransform(-2, 4);
+  ctx.rotate(-0.32);
+  ctx.fillStyle = 'rgba(18,75,56,.55)';
+  kelpRibbon(GLYPH.capH * 0.26, 5.5 * wmS, -1.5 * wmS);
+  ctx.restore();
+}
+function drawKelpFront(){
+  if (!GLYPH) return;
+  ctx.save(); kelpTransform(4, 1);
+  ctx.fillStyle = 'rgba(34,120,88,.62)';
+  ctx.beginPath();
+  ctx.ellipse(1 * wmS, -1.5 * wmS, 6.5 * wmS, 3.4 * wmS, 0.15, 0, 7);
+  ctx.fill();
+  kelpRibbon(GLYPH.capH * 0.46, 8.2 * wmS, reduced ? 0 : Math.sin(T * 0.8 + 1) * 2.5 * wmS);
+  ctx.save();
+  ctx.translate(7 * wmS, 0.5 * wmS);
+  ctx.globalAlpha = 0.85;
+  kelpRibbon(GLYPH.capH * 0.27, 5.2 * wmS, reduced ? 0 : Math.sin(T * 0.8 + 2.1) * 1.8 * wmS);
+  ctx.restore();
+  ctx.fillStyle = 'rgba(150,205,170,.30)';
+  ctx.save();
+  ctx.translate(-1 * wmS, 3 * wmS);
+  kelpRibbon(GLYPH.capH * 0.40, 2.8 * wmS, reduced ? 0 : Math.sin(T * 0.8 + 1) * 2.2 * wmS);
+  ctx.restore();
+  ctx.restore();
+}
+
+let T = 0, last = performance.now();
+const trail = [];
+function frame(now){
+  const dt = Math.min((now-last)/1000, 1/30); last = now;
+  if (wmW !== W || wmH !== H){ layoutWord(); analyzeGlyphs(); wmW = W; wmH = H; }
+  if (!reduced) T += dt;
+
+  /* update */
+  if (!reduced){
+    autoPilot(dt);
+    for (const s of schools){
+      s.x += s.dir*s.speed*dt;
+      if (s.dir>0 && s.x > W+140) s.x = -140;
+      if (s.dir<0 && s.x < -140) s.x = W+140;
+    }
+    for (const b of bubbles){
+      b.y -= b.v*dt; b.x += Math.sin(T*1.5+b.wob)*4*dt;
+      if (b.y < -8){ b.y = H+8; b.x = Math.random()*W; }
+    }
+    trail.push({x:fish.x,y:fish.y,life:1});
+    if (trail.length>34) trail.shift();
+    const ca = Math.cos(fish.ang), sa = Math.sin(fish.ang);
+    const pushFin = (arr, lx, ly) => {
+      arr.push({ x: fish.x + ca*lx - sa*ly, y: fish.y + sa*lx + ca*ly });
+      if (arr.length > 60) arr.shift();
+    };
+    pushFin(finHist.tail, -5.5*NS, 0);
+    pushFin(finHist.dorsal, -4.5*NS, -9.5*NS);
+    pushFin(finHist.ventral, -3.5*NS, 9.5*NS);
+    for (const t of trail) t.life -= dt*1.6;
+    for (const p of pegs) p.glow = Math.max(0, p.glow - dt*2);
+  }
+
+  /* draw */
+  const bg = ctx.createLinearGradient(0,0,0,H);
+  bg.addColorStop(0,'#8FE0D6'); bg.addColorStop(1,'#4FB3AE');
+  ctx.fillStyle = bg; ctx.fillRect(0,0,W,H);
+
+  for (const s of shafts){
+    const sway = reduced?0:Math.sin(T*.25+s.sway)*18;
+    ctx.beginPath();
+    ctx.moveTo(s.x-s.w*.35+sway*.4,-20); ctx.lineTo(s.x+s.w*.35+sway*.4,-20);
+    ctx.lineTo(s.x+s.w+sway,H+20); ctx.lineTo(s.x-s.w+sway,H+20);
+    ctx.closePath(); ctx.fillStyle='rgba(255,255,255,.06)'; ctx.fill();
+  }
+  ctx.fillStyle='rgba(20,110,120,.20)';
+  for (const s of schools){
+    const bobY = reduced?0:Math.sin(T*.8+s.bob)*6;
+    for (const f of s.fishes){
+      ctx.save(); ctx.translate(s.x+f.dx, s.y+f.dy+bobY); ctx.scale(s.dir,1);
+      ctx.beginPath(); ctx.ellipse(0,0,f.s,f.s*.45,0,0,7);
+      ctx.moveTo(-f.s,0); ctx.lineTo(-f.s*1.7,-f.s*.5); ctx.lineTo(-f.s*1.7,f.s*.5);
+      ctx.closePath(); ctx.fill(); ctx.restore();
+    }
+  }
+  ctx.lineCap='round';
+  for (const w of weeds){
+    ctx.strokeStyle='rgba(46,150,110,.28)';
+    ctx.lineWidth = w.w;
+    let dummy;
+    ctx.beginPath(); ctx.moveTo(w.x,H+4);
+    const pts = [];
+    for (let i=1;i<=w.seg;i++){
+      const f=i/w.seg;
+      const sw = reduced?0:Math.sin(T*.9+w.phase+f*2.2)*w.sway*f;
+      const nx = w.x+sw, ny = H+4-w.h*f;
+      ctx.lineTo(nx, ny); pts.push([nx,ny]);
+    }
+    ctx.stroke();
+    /* blaadjes zoals het titelscherm */
+    ctx.fillStyle='rgba(46,150,110,.28)';
+    for (const lf of (w.leaves || [])){
+      const idx = Math.max(0, Math.min(pts.length-1, Math.floor(lf*w.seg)-1));
+      const [lx, ly] = pts[idx];
+      for (const s of [-1,1]){
+        ctx.beginPath();
+        ctx.ellipse(lx + s*4, ly, 4.5, 1.8, s*0.7, 0, 7);
+        ctx.fill();
+      }
+    }
+  }
+  ctx.fillStyle='rgba(255,255,255,.15)';
+  for (const b of bubbles){ ctx.beginPath(); ctx.arc(b.x,b.y,b.r,0,7); ctx.fill(); }
+
+  /* pegs + auto fish */
+  for (const p of pegs){
+    ctx.beginPath(); ctx.arc(p.x,p.y,5.5,0,7);
+    ctx.fillStyle='#177E76'; ctx.fill();
+    ctx.strokeStyle='#0C4F4A'; ctx.lineWidth=1.5; ctx.stroke();
+    if (p.glow>0){
+      ctx.beginPath(); ctx.arc(p.x,p.y,5.5+p.glow*9,0,7);
+      ctx.strokeStyle=`rgba(255,255,255,${p.glow*.5})`; ctx.lineWidth=2; ctx.stroke();
+    }
+  }
+  for (const t of trail){
+    if (t.life<=0) continue;
+    ctx.beginPath(); ctx.arc(t.x,t.y,2+t.life*2.4,0,7);
+    ctx.fillStyle=`rgba(255,123,147,${t.life*.15})`; ctx.fill();
+  }
+  if (attach){
+    ctx.beginPath(); ctx.moveTo(attach.peg.x,attach.peg.y); ctx.lineTo(fish.x,fish.y);
+    ctx.strokeStyle='rgba(12,79,74,.5)'; ctx.lineWidth=2; ctx.stroke();
+  }
+  drawNori();
+  drawKelpBack();
+  drawWord();
+  drawPearlInU();
+  drawKelpFront();
+
+  requestAnimationFrame(frame);
+}
+resize();
+requestAnimationFrame(frame);
+})();
+</script>
+</body>
+</html>
